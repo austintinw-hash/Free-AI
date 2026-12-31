@@ -2,6 +2,12 @@
 // It runs a small chat model fully in the browser with Transformers.js.
 // No API key, no server and no money. The model downloads once, then the
 // browser caches it on this computer.
+//
+// Good models to pick:
+//   HuggingFaceTB/SmolLM2-135M-Instruct   about 110 MB on WebGPU (smallest)
+//   HuggingFaceTB/SmolLM2-360M-Instruct   about 260 MB on WebGPU
+//   onnx-community/Qwen2.5-0.5B-Instruct  about 490 MB on WebGPU
+//   onnx-community/Qwen2.5-1.5B-Instruct  about 1.1 GB on WebGPU
 
 const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4";
 
@@ -75,11 +81,21 @@ export async function loadModel(modelId, onProgress) {
       }
     }
     if (!generator) {
-      generator = await pipeline("text-generation", modelId, {
-        device: "wasm",
-        dtype: "q4",
-        progress_callback: makeProgress()
-      });
+      let lastError = null;
+      for (const dtype of ["q4", "uint8", "q8"]) {
+        try {
+          generator = await pipeline("text-generation", modelId, {
+            device: "wasm",
+            dtype,
+            progress_callback: makeProgress()
+          });
+          break;
+        } catch (error) {
+          lastError = error;
+          generator = null;
+        }
+      }
+      if (!generator) throw lastError || new Error("Could not load the model on the CPU.");
     }
 
     currentModel = modelId;
