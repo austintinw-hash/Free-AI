@@ -27,6 +27,18 @@ export function hasWebGpu() {
   return typeof navigator !== "undefined" && !!navigator.gpu;
 }
 
+// Fast WebGPU loading with q4f16 needs the GPU feature "shader-f16".
+// Some graphics cards have WebGPU but not that feature, so check first.
+async function canUseFastGpu() {
+  if (!hasWebGpu()) return false;
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    return !!(adapter && adapter.features && adapter.features.has("shader-f16"));
+  } catch (error) {
+    return false;
+  }
+}
+
 // Load a model. onProgress gets simple objects:
 // { status: "download", percent, loaded, total } or { status: "note", note }.
 export async function loadModel(modelId, onProgress) {
@@ -68,7 +80,7 @@ export async function loadModel(modelId, onProgress) {
   try {
     const { pipeline } = await import(TRANSFORMERS_URL);
 
-    if (hasWebGpu()) {
+    if (await canUseFastGpu()) {
       try {
         generator = await pipeline("text-generation", modelId, {
           device: "webgpu",
@@ -79,10 +91,12 @@ export async function loadModel(modelId, onProgress) {
         report({ status: "note", note: "WebGPU did not work, so the model uses the CPU. It answers slower." });
         generator = null;
       }
+    } else if (hasWebGpu()) {
+      report({ status: "note", note: "This graphics card does not support the fast mode, so the model runs on the CPU. It answers slower." });
     }
     if (!generator) {
       let lastError = null;
-      for (const dtype of ["q4", "uint8", "q8"]) {
+      for (const dtype of ["uint8", "q4", "q8"]) {
         try {
           generator = await pipeline("text-generation", modelId, {
             device: "wasm",
@@ -141,6 +155,10 @@ export async function generate(messages, options, onToken) {
   let text = String(out || "").trim();
   if (!text && result && result[0] && typeof result[0].generated_text === "string") {
     text = result[0].generated_text.trim();
+  }
+  if (!text && result && result[0] && Array.isArray(result[0].generated_text)) {
+    const last = result[0].generated_text[result[0].generated_text.length - 1];
+    if (last && typeof last.content === "string") text = last.content.trim();
   }
   return text;
 }
