@@ -1,36 +1,60 @@
 # Free-AI
 
-Files for the AI of APGA Internet.
+The real AI behind **Asian-AI** and APGA Internet. Free to use, no API key, no cost.
+
+## Use Asian-AI now
+
+Open **https://austintinw-hash.github.io/Free-AI/** in any browser.
+
+1. Create a free account. Accounts stay in your browser.
+2. Pick a mode on the new chat screen:
+   - **Asian mode**: a strict, funny parent (Mummy) who roasts you about homework, grades and phone games. Ask a sum and you get the answer with a roast.
+   - **Normal mode**: a patient learning helper.
+3. Your chats save to your account in that browser.
+
+The page runs a **real cloud language model** (Pollinations AI). It needs no install and no key. The free cloud tier allows about one reply every 45 seconds for each network. If it is busy, the page tells you to wait a little and try again.
 
 ## Files
 
+- `index.html`: the Asian-AI web app, served by GitHub Pages.
+- `cloud-ai.js`: free cloud AI helper. It calls the Pollinations OpenAI-compatible endpoint and returns the reply text.
+- `local-ai.js`: runs a small chat model inside the browser with Transformers.js. No server, no key. The model downloads once from Hugging Face and stays cached in the browser.
 - `free-ai-data.json`: roast, fact, joke, poem and story data for the built-in reply engine.
-- `local-ai.js`: runs a small real chat model inside the browser (Qwen2.5 0.5B or 1.5B, or any other Transformers.js text-generation model). No API key, no server, no cost. The model downloads once from Hugging Face and stays cached in the browser.
 
-APGA Internet loads `local-ai.js` from jsDelivr:
+## Cloud AI helper
 
-`https://cdn.jsdelivr.net/gh/austintinw-hash/Free-AI@main/local-ai.js`
+```js
+import { chat } from "./cloud-ai.js";
+
+const reply = await chat(
+  [
+    { role: "system", content: "You are Mummy, a funny Chinese parent." },
+    { role: "user", content: "I got 62 on my science test." }
+  ],
+  { temperature: 0.85, maxTokens: 120 }
+);
+```
+
+`chat(messages, options)` sends an OpenAI-style message list and resolves to the reply text.
+
+- Endpoint: `https://text.pollinations.ai/openai`
+- Model: `openai` (real cloud model; free tier)
+- Options: `model`, `temperature`, `maxTokens`, `timeoutMs`, `referrer`
+- A 429 reply means the free limit is used up for now. Show the message and let the user retry.
+
+APGA Internet (the `index.html` in the APGA-Internet repo) has the same cloud helper built in, plus the local model runner and the built-in reply lists, so that app stays one single file.
 
 ## Local AI
 
-In the AI tab, open **AI settings** and press **Load local model**.
+`local-ai.js` exports `loadModel(modelId, onProgress)` and `generate(messages, options, onToken)`.
 
-- WebGPU browsers (Chrome, Edge) run the model on the GPU with `q4f16`.
-- Other browsers fall back to the CPU (WebAssembly) with `q4`. It works, but it is slower.
-- First load downloads about 490 MB for the 0.5B model. Later loads come from the browser cache.
-- Normal mode is told to act as a friendly learning helper. Asian mode keeps the parent roast voice.
+- Good models: `HuggingFaceTB/SmolLM2-135M-Instruct` (about 110 MB), `HuggingFaceTB/SmolLM2-360M-Instruct`, `onnx-community/Qwen2.5-0.5B-Instruct`, `onnx-community/Qwen2.5-1.5B-Instruct`.
+- Fast WebGPU loading with `q4f16` needs the GPU feature `shader-f16`. Without it, the runner uses the CPU (WebAssembly) with `uint8`, `q4`, then `q8`.
+- Small models like SmolLM2 135M can ramble. For roast-style replies, use a short system prompt, a few short examples, a low temperature (about 0.35) and few output tokens (about 40).
 
 ## Reply data
 
-Put `free-ai-data.json` in the first level of this repo, on the `main` branch.
-APGA Internet loads it from:
-
-`https://raw.githubusercontent.com/austintinw-hash/Free-AI/main/free-ai-data.json`
-
-If that fails, it tries jsDelivr, then a local `free-ai-data.json` next to `index.html`.
-If all of them fail, the small built-in lists still work.
-
-## File shape
+`free-ai-data.json` holds text pools and rules for the built-in engine in APGA Internet:
 
 - `asianLines`: text, a pool of roasts for Asian mode.
 - `asianRules`: list of `{ "match": "<regex>", "answers": ["..."] }`. The first rule that matches the user text is used.
@@ -38,6 +62,5 @@ If all of them fail, the small built-in lists still work.
 - `facts`: list of `{ "match": "<regex>", "answer": "..." }`, checked after `normalRules`.
 - `jokes`, `stories`: text pools.
 - `poems`: list of line arrays. `{topic}` is replaced with a word from the user text.
-- `greetings`: `{ "asian": [...], "normal": [...] }`.
 
-Keep the JSON valid. Write `\\b` for a word boundary in a `match` string.
+In APGA Internet this data is built into `index.html`, so the app needs no extra files.

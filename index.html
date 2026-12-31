@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asian-AI</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070405;
+        --side: #050203;
+        --panel: #12090c;
+        --ink: #fdecef;
+        --muted: #a88890;
+        --line: rgba(255, 90, 120, 0.16);
+        --line-strong: rgba(255, 90, 120, 0.4);
+        --accent: #ff2d55;
+        --accent-2: #ff6b8b;
+        --soft: rgba(255, 45, 85, 0.14);
+        --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        background-image: radial-gradient(700px 400px at 10% -10%, rgba(255, 45, 85, 0.16), transparent 60%);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      button, input, textarea { font: inherit; }
+      button {
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #1b0409;
+        cursor: pointer;
+        min-height: 38px;
+        padding: 0 16px;
+        font-weight: 800;
+      }
+      button:hover { filter: brightness(1.08); }
+      button.ghost { border-color: var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+      button.ghost:hover { border-color: var(--line-strong); background: var(--soft); filter: none; }
+      input, textarea {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: rgba(10, 4, 6, 0.8);
+        color: var(--ink);
+        padding: 10px 12px;
+      }
+      input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.28); }
+      a { color: var(--accent-2); }
+      [hidden] { display: none !important; }
+
+      /* Gate (accounts) */
+      .gate { display: grid; min-height: 100vh; place-items: center; padding: 24px; }
+      .card {
+        width: min(420px, 100%);
+        display: grid;
+        gap: 14px;
+        padding: 26px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: linear-gradient(180deg, #170a0e, #0b0507);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand .dot { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; font-size: 20px; font-weight: 900; box-shadow: 0 0 20px rgba(255, 45, 85, 0.55); }
+      .brand strong { font-size: 18px; }
+      h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+      p { margin: 0; color: var(--muted); font-size: 13px; }
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, 0.03); }
+      .tab { background: transparent; color: var(--muted); box-shadow: none; }
+      .tab:hover { filter: none; color: var(--ink); background: rgba(255, 45, 85, 0.1); }
+      .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; }
+      .form { display: none; flex-direction: column; gap: 12px; }
+      .form.active { display: flex; }
+      .field { display: grid; gap: 5px; }
+      .field label { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+      .msg { min-height: 18px; font-size: 12.5px; color: var(--muted); }
+      .msg.bad { color: #ff7b7b; }
+      .msg.good { color: #4ade80; }
+
+      /* App shell */
+      .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px 12px;
+        border-right: 1px solid var(--line);
+        background: var(--side);
+        min-height: 100vh;
+        position: sticky;
+        top: 0;
+        max-height: 100vh;
+        overflow: auto;
+      }
+      .new-chat { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--ink); box-shadow: none; justify-content: flex-start; }
+      .new-chat:hover { background: var(--soft); border-color: var(--line-strong); filter: none; }
+      .side-title { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 0 6px; }
+      .chats { display: grid; gap: 3px; overflow: auto; }
+      .chat-item { display: flex; align-items: center; border-radius: 9px; padding-right: 4px; }
+      .chat-item:hover { background: rgba(255, 45, 85, 0.08); }
+      .chat-item.active { background: var(--soft); }
+      .chat-open { flex: 1; min-width: 0; min-height: 34px; padding: 0 9px; background: transparent; color: var(--ink); text-align: left; font-size: 12.5px; font-weight: 600; box-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chat-open:hover { filter: none; }
+      .chat-open small { margin-left: 6px; color: var(--accent-2); font-size: 10px; text-transform: uppercase; }
+      .chat-del { width: 28px; min-height: 28px; padding: 0; background: transparent; color: var(--muted); border-color: transparent; }
+      .chat-del:hover { color: #fff; background: rgba(255, 45, 85, 0.25); filter: none; }
+      .account { display: flex; align-items: center; gap: 9px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+      .avatar { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; font-weight: 800; }
+      .account-info { display: grid; flex: 1; min-width: 0; }
+      .account-info strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-info small { color: var(--muted); font-size: 11px; }
+      .icon-btn { width: 30px; min-height: 30px; padding: 0; border: 1px solid var(--line); background: transparent; color: var(--muted); box-shadow: none; }
+      .icon-btn:hover { color: var(--ink); background: var(--soft); filter: none; }
+      .side-foot { font-size: 11px; color: var(--muted); padding: 0 6px; }
+
+      .main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+      .top h2 { margin: 0; font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .top small { display: block; color: var(--muted); font-size: 11px; font-family: var(--mono); letter-spacing: 0.04em; }
+      .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 250px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: rgba(10, 4, 6, 0.65); }
+      .mode-tab { min-height: 32px; padding: 0 8px; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; box-shadow: none; }
+      .mode-tab:hover { color: var(--ink); background: rgba(255, 45, 85, 0.1); filter: none; }
+      .mode-tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; }
+
+      .welcome { display: grid; flex: 1; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+      .welcome h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+      .tag { padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; font-family: var(--mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+      .pills { display: flex; gap: 8px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(10, 4, 6, 0.7); }
+      .pill { min-height: 34px; padding: 0 16px; border-radius: 999px; background: transparent; color: var(--muted); box-shadow: none; }
+      .pill:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); filter: none; }
+      .pill.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0409; }
+
+      .thread { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; padding: 16px 22px; }
+      .log { display: flex; flex: 1; flex-direction: column; gap: 10px; overflow: auto; padding: 4px 0; }
+      .bubble { max-width: min(720px, 92%); padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .bubble.user { align-self: flex-end; border: 1px solid rgba(255, 45, 85, 0.4); background: var(--soft); border-bottom-right-radius: 4px; }
+      .bubble.ai { align-self: flex-start; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); border-bottom-left-radius: 4px; }
+      .bubble.ai.asian { border-color: rgba(255, 107, 139, 0.42); background: linear-gradient(180deg, rgba(255, 45, 85, 0.13), rgba(255, 255, 255, 0.03)); }
+      .bubble.ai.greeting { font-style: italic; color: var(--muted); }
+      .bubble.ai.pending { font-style: italic; color: var(--muted); }
+      .composer { display: flex; align-items: center; gap: 8px; width: min(680px, 100%); margin: 0 auto; padding: 7px 8px 7px 16px; border: 1px solid var(--line-strong); border-radius: 26px; background: #140a0d; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); }
+      .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.2); }
+      .composer input, .composer textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 140px; padding: 9px 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; font-size: 14px; }
+      .composer input:focus, .composer textarea:focus { box-shadow: none; border: 0; }
+      .send { min-height: 38px; padding: 0 18px; border-radius: 999px; flex: 0 0 auto; }
+      .welcome .composer { margin: 6px 0 0; }
+
+      @media (max-width: 820px) {
+        .app { grid-template-columns: 1fr; }
+        .side { position: static; min-height: 0; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+        .account { margin-top: 4px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gate" class="gate">
+      <div class="card">
+        <div class="brand"><span class="dot">A</span><div><strong>Asian-AI</strong><p>Free cloud chat. Make an account to start.</p></div></div>
+        <div class="tabs" role="tablist">
+          <button type="button" id="tabSignIn" class="tab active">Sign in</button>
+          <button type="button" id="tabSignUp" class="tab">Create account</button>
+        </div>
+        <form id="formSignIn" class="form active">
+          <div class="field"><label for="inEmail">Email</label><input id="inEmail" type="email" autocomplete="email" required /></div>
+          <div class="field"><label for="inPass">Password</label><input id="inPass" type="password" autocomplete="current-password" required /></div>
+          <button type="submit">Sign in</button>
+        </form>
+        <form id="formSignUp" class="form">
+          <div class="field"><label for="upName">Name</label><input id="upName" type="text" maxlength="32" autocomplete="nickname" required /></div>
+          <div class="field"><label for="upEmail">Email</label><input id="upEmail" type="email" autocomplete="email" required /></div>
+          <div class="field"><label for="upPass">Password</label><input id="upPass" type="password" autocomplete="new-password" minlength="6" required /></div>
+          <button type="submit">Create account</button>
+        </form>
+        <p id="gateMsg" class="msg"></p>
+        <p>Accounts stay in this browser only. They are not sent to a server.</p>
+      </div>
+    </div>
+
+    <div id="app" class="app" hidden>
+      <aside class="side">
+        <div class="brand"><span class="dot">A</span><div><strong>Asian-AI</strong><p>Free cloud chat</p></div></div>
+        <button type="button" id="newChatButton" class="new-chat">✎ New chat</button>
+        <div class="side-title">Recents</div>
+        <div id="chatList" class="chats"></div>
+        <div class="account">
+          <div class="avatar" id="avatar">A</div>
+          <div class="account-info"><strong id="accountName">Account</strong><small>Free plan</small></div>
+          <button type="button" id="nameButton" class="icon-btn" title="Change name" aria-label="Change name">✎</button>
+          <button type="button" id="signOutButton" class="icon-btn" title="Sign out" aria-label="Sign out">⏻</button>
+        </div>
+        <p class="side-foot">Real AI in the cloud, free. Source on <a href="https://github.com/austintinw-hash/Free-AI" target="_blank" rel="noopener">GitHub</a>.</p>
+      </aside>
+
+      <main class="main">
+        <div class="top">
+          <div><h2 id="chatTitle">New chat</h2><small id="aiNote">Free cloud AI</small></div>
+          <div class="mode-tabs" id="modeTabs" hidden>
+            <button type="button" id="modeAsian" class="mode-tab active">Asian mode</button>
+            <button type="button" id="modeNormal" class="mode-tab">Normal mode</button>
+          </div>
+        </div>
+
+        <section id="welcome" class="welcome">
+          <span class="tag">Asian-AI</span>
+          <h1>What's on your mind today?</h1>
+          <p>Pick a mode, then type your message.</p>
+          <div class="pills" role="tablist" aria-label="Chat mode">
+            <button type="button" class="pill active" data-newmode="asian">🥢 Asian mode</button>
+            <button type="button" class="pill" data-newmode="normal">🎓 Normal mode</button>
+          </div>
+          <p id="newModeHint">Strict funny parent. Short roasts about homework, grades and phone games. Ask a sum and get a roast.</p>
+          <form id="newForm" class="composer">
+            <textarea id="newInput" rows="1" maxlength="600" placeholder="Ask Asian-AI"></textarea>
+            <button type="submit" class="send">Send</button>
+          </form>
+          <p>Signed in as <strong id="newAccount">you</strong>. Chats save to your account in this browser.</p>
+        </section>
+
+        <section id="thread" class="thread" hidden>
+          <div id="log" class="log" aria-live="polite"></div>
+          <form id="form" class="composer">
+            <input id="input" type="text" maxlength="600" autocomplete="off" placeholder="Message Asian-AI" />
+            <button type="submit" class="send">Send</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <script type="module">
+      import { chat as cloudChat } from "./cloud-ai.js";
+
+      const ACCOUNTS_KEY = "asiana.accounts";
+      const SESSION_KEY = "asiana.session";
+      const CHATS_KEY = "asiana.chats.";
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        email: "",
+        name: "",
+        chats: [],
+        chatId: "",
+        newMode: "asian",
+        busy: false
+      };
+
+      const SYSTEM_PROMPTS = {
+        asian: "You are Mummy, a funny, dramatic Chinese parent. Roast your child in 1 or 2 short, funny sentences about homework, grades, phone games and bubble tea. Always start with 'Ai yah'. Use simple English and add 'lah' sometimes. Compare the child with their cousin or Auntie Li's son. Be warm under the nagging. Never use slurs, violence or jokes about identity.",
+        normal: "You are Asian-AI, a friendly everyday learning helper. Teach clearly like a patient tutor: give the answer, then one short example or one small step. Use short sentences and simple words. If you do not know something, say so plainly. Never invent facts."
+      };
+
+      const GREETINGS = {
+        asian: ["Ai yah, you open this chat again? Homework done already or not?", "Oh, you here. Where is your homework? In your bag? In your dream?"],
+        normal: ["Hi! I am Asian-AI. Ask me a question, do a sum, or say 'tell me a joke'."]
+      };
+
+      const ROAST_WORDS = /homework|grade|test|exam|score|math|science|english|study|school|book|phone|game|games|gaming|play|playing|screen|cousin|100|90|80|62|teacher|class|bubble tea|rice|dinner|sleep/i;
+      const STOP = /^(what|when|where|which|there|this|that|have|will|with|from|about|your|because|should|could|would|please|hello|yeah|okay|really|think|know|want|need|just|like|make|give|tell|does|did|the|and|for|not|you|are|can|how|why|who|was|were|has|had|but|all|any|now|one|two|get|got|let|say|said|see|use|its|them|they|their|than|then|some|more|very|much|many|also|too|only|into|over|under|again|here|been|being|doing|done|today|tomorrow|yesterday)$/i;
+
+      function pick(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function cleanReply(text, mode) {
+        let out = String(text || "").replace(/\s+/g, " ").trim();
+        if (!out) return "";
+        if (mode === "asian") {
+          out = out.replace(/^(?:Mom|Mummy|Mum|Asian-AI|AI|Assistant|Parent)\s*[:\-]\s*/i, "").trim();
+          const sentences = out.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [];
+          if (sentences.length > 3) out = sentences.slice(0, 3).join(" ").trim();
+          if (out && !/^ai yah\b/i.test(out)) out = "Ai yah, " + out.charAt(0).toLowerCase() + out.slice(1);
+          if (out && !/[.!?]["']?$/.test(out)) out += "!";
+        }
+        return out;
+      }
+
+      function tryMath(text) {
+        let cleaned = String(text || "")
+          .toLowerCase()
+          .replace(/\bwhat is\b|\bwhat's\b|\bcalculate\b|\bcompute\b|\bhow much is\b|\bequals\b|=|\?/g, " ")
+          .replace(/\bplus\b/g, "+")
+          .replace(/\bminus\b/g, "-")
+          .replace(/\btimes\b|\bmultiplied by\b/g, "*")
+          .replace(/\bdivided by\b/g, "/")
+          .trim();
+        if (!/^[0-9+\-*/().%\s]+$/.test(cleaned)) return "";
+        if (!/[0-9]\s*[+\-*/%]\s*[0-9]/.test(cleaned)) return "";
+        cleaned = cleaned.replace(/%/g, "/100");
+        try {
+          const value = Function('"use strict"; return (' + cleaned + ");")();
+          if (typeof value === "number" && isFinite(value)) return Math.round(value * 10000) / 10000;
+        } catch (error) {
+          return "";
+        }
+        return "";
+      }
+
+      function asianMathRoast(text) {
+        const value = tryMath(text);
+        if (value === "") return "";
+        const sum = String(text || "").trim().replace(/\s+/g, " ");
+        return pick([
+          "Ai yah, " + sum + "? It is " + value + ". Even your cousin did that one in her head, lah!",
+          "You need a computer to tell you " + sum + " is " + value + "? In my day we used our brain. It is free!",
+          "Ai yah, the answer is " + value + ". Now do the other 20 questions before I take the phone!",
+          "So " + sum + " is " + value + ". Very good, you can count. Now count your homework pages. All empty!",
+          "It is " + value + ". I told you already, math is not hard. Hard is making you sit down and do it lah!"
+        ]);
+      }
+
+      function hasTopic(text, input) {
+        if (ROAST_WORDS.test(text)) return true;
+        const lower = text.toLowerCase();
+        return (String(input || "").toLowerCase().match(/[a-z]{4,}/g) || [])
+          .filter((word) => !STOP.test(word))
+          .some((word) => lower.includes(word));
+      }
+
+      // --- Accounts (stored in this browser) ---------------------------------
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (error) {
+          return fallback;
+        }
+      }
+
+      function saveJson(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (error) {
+          // storage may be off
+        }
+      }
+
+      function randomSalt() {
+        const bytes = new Uint8Array(12);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function hashPassword(password, salt) {
+        const text = salt + ":" + password;
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        let hash = 0;
+        for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
+        return String(hash);
+      }
+
+      function setGateMessage(text, kind) {
+        const el = $("gateMsg");
+        el.textContent = text || "";
+        el.className = "msg" + (kind ? " " + kind : "");
+      }
+
+      function setAuthTab(which) {
+        const signIn = which === "signin";
+        $("tabSignIn").classList.toggle("active", signIn);
+        $("tabSignUp").classList.toggle("active", !signIn);
+        $("formSignIn").classList.toggle("active", signIn);
+        $("formSignUp").classList.toggle("active", !signIn);
+        setGateMessage("", "");
+      }
+
+      async function handleSignUp(event) {
+        event.preventDefault();
+        const name = $("upName").value.trim().slice(0, 32);
+        const email = $("upEmail").value.trim().toLowerCase();
+        const password = $("upPass").value;
+        if (!name) return setGateMessage("Enter your name.", "bad");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setGateMessage("Enter a valid email.", "bad");
+        if (password.length < 6) return setGateMessage("The password needs at least 6 characters.", "bad");
+        const accounts = loadJson(ACCOUNTS_KEY, {});
+        if (accounts[email]) return setGateMessage("This email already has an account. Sign in instead.", "bad");
+        const salt = randomSalt();
+        accounts[email] = { name, salt, hash: await hashPassword(password, salt) };
+        saveJson(ACCOUNTS_KEY, accounts);
+        saveJson(SESSION_KEY, email);
+        $("upName").value = "";
+        $("upEmail").value = "";
+        $("upPass").value = "";
+        enterApp(email);
+      }
+
+      async function handleSignIn(event) {
+        event.preventDefault();
+        const email = $("inEmail").value.trim().toLowerCase();
+        const password = $("inPass").value;
+        const accounts = loadJson(ACCOUNTS_KEY, {});
+        const account = accounts[email];
+        if (!account) return setGateMessage("No account with that email. Create one first.", "bad");
+        const hash = await hashPassword(password, account.salt);
+        if (hash !== account.hash) return setGateMessage("Wrong password. Try again.", "bad");
+        saveJson(SESSION_KEY, email);
+        $("inEmail").value = "";
+        $("inPass").value = "";
+        enterApp(email);
+      }
+
+      function signOut() {
+        try {
+          window.localStorage.removeItem(SESSION_KEY);
+        } catch (error) {
+          // ignore
+        }
+        state.email = "";
+        state.name = "";
+        state.chats = [];
+        state.chatId = "";
+        $("app").hidden = true;
+        $("gate").hidden = false;
+        setGateMessage("You signed out.", "good");
+      }
+
+      function enterApp(email) {
+        const accounts = loadJson(ACCOUNTS_KEY, {});
+        const account = accounts[email];
+        if (!account) return signOut();
+        state.email = email;
+        state.name = account.name;
+        state.chats = loadJson(CHATS_KEY + email, []);
+        if (!Array.isArray(state.chats)) state.chats = [];
+        $("gate").hidden = true;
+        $("app").hidden = false;
+        setAuthTab("signin");
+        renderAccount();
+        showWelcome();
+      }
+
+      function renderAccount() {
+        const name = state.name || "Account";
+        $("accountName").textContent = name;
+        $("newAccount").textContent = name;
+        $("avatar").textContent = name.trim().charAt(0).toUpperCase() || "A";
+      }
+
+      // --- Chats -------------------------------------------------------------
+
+      function saveChats() {
+        saveJson(CHATS_KEY + state.email, state.chats.slice(0, 24));
+      }
+
+      function activeChat() {
+        return state.chats.find((chat) => chat.id === state.chatId) || null;
+      }
+
+      function titleFrom(text) {
+        const clean = String(text || "").replace(/\s+/g, " ").trim() || "New chat";
+        return clean.length > 36 ? clean.slice(0, 35).trimEnd() + "..." : clean;
+      }
+
+      function renderChats() {
+        const list = $("chatList");
+        list.innerHTML = "";
+        if (!state.chats.length) {
+          const empty = document.createElement("p");
+          empty.textContent = "No chats yet. Start a new chat.";
+          empty.style.padding = "4px 8px";
+          list.append(empty);
+          return;
+        }
+        state.chats.forEach((chat) => {
+          const row = document.createElement("div");
+          row.className = "chat-item" + (chat.id === state.chatId ? " active" : "");
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "chat-open";
+          open.textContent = chat.title || "New chat";
+          const tag = document.createElement("small");
+          tag.textContent = chat.mode === "normal" ? "Normal" : "Asian";
+          open.append(tag);
+          open.addEventListener("click", () => openChat(chat.id));
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "chat-del";
+          del.title = "Delete chat";
+          del.setAttribute("aria-label", "Delete chat");
+          del.textContent = "×";
+          del.addEventListener("click", (event) => {
+            event.stopPropagation();
+            state.chats = state.chats.filter((item) => item.id !== chat.id);
+            saveChats();
+            if (state.chatId === chat.id) showWelcome();
+            else renderChats();
+          });
+          row.append(open, del);
+          list.append(row);
+        });
+      }
+
+      function renderMode(mode) {
+        $("modeAsian").classList.toggle("active", mode === "asian");
+        $("modeNormal").classList.toggle("active", mode === "normal");
+      }
+
+      function addBubble(role, text, extra) {
+        const item = document.createElement("div");
+        const modeClass = role === "ai" && state.chats && activeChat() && activeChat().mode === "asian" ? " asian" : "";
+        item.className = "bubble " + role + modeClass + (extra ? " " + extra : "");
+        item.textContent = text;
+        $("log").append(item);
+        $("log").scrollTop = $("log").scrollHeight;
+        return item;
+      }
+
+      function renderLog(chat) {
+        $("log").innerHTML = "";
+        chat.messages.forEach((msg) => {
+          if (msg.role === "user") addBubble("user", msg.content);
+          else addBubble("ai", msg.content, msg.greeting ? "greeting" : "");
+        });
+        $("log").scrollTop = $("log").scrollHeight;
+      }
+
+      function showWelcome() {
+        state.chatId = "";
+        $("welcome").hidden = false;
+        $("thread").hidden = true;
+        $("modeTabs").hidden = true;
+        $("chatTitle").textContent = "New chat";
+        $("aiNote").textContent = "Free cloud AI";
+        setNewMode(state.newMode);
+        renderChats();
+        renderAccount();
+      }
+
+      function openChat(id) {
+        const chat = state.chats.find((item) => item.id === id);
+        if (!chat) return;
+        state.chatId = chat.id;
+        $("welcome").hidden = true;
+        $("thread").hidden = false;
+        $("modeTabs").hidden = false;
+        $("chatTitle").textContent = chat.title || "New chat";
+        $("aiNote").textContent = "Asian-AI Cloud · real AI, free";
+        renderMode(chat.mode);
+        renderLog(chat);
+        renderChats();
+        $("input").focus();
+      }
+
+      function setNewMode(mode) {
+        state.newMode = mode === "normal" ? "normal" : "asian";
+        document.querySelectorAll(".pill").forEach((pill) => {
+          pill.classList.toggle("active", pill.dataset.newmode === state.newMode);
+        });
+        $("newModeHint").textContent =
+          state.newMode === "asian"
+            ? "Strict funny parent. Short roasts about homework, grades and phone games. Ask a sum and get a roast."
+            : "Patient learning helper. Plain answers, simple sums, facts and homework tips.";
+      }
+
+      function setMode(mode) {
+        const chat = activeChat();
+        if (!chat) return;
+        chat.mode = mode === "normal" ? "normal" : "asian";
+        state.newMode = chat.mode;
+        saveChats();
+        renderMode(chat.mode);
+        renderChats();
+      }
+
+      function startChat(mode) {
+        const chat = {
+          id: (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)),
+          title: "New chat",
+          mode: mode === "normal" ? "normal" : "asian",
+          messages: [{ role: "assistant", content: pick(GREETINGS[mode === "normal" ? "normal" : "asian"]), greeting: true }],
+          created: Date.now()
+        };
+        state.chats = [chat, ...state.chats].slice(0, 24);
+        saveChats();
+        openChat(chat.id);
+        return chat;
+      }
+
+      async function sendText(text) {
+        if (state.busy) return;
+        const chat = activeChat();
+        if (!chat) return;
+        const mode = chat.mode === "normal" ? "normal" : "asian";
+        chat.messages.push({ role: "user", content: text });
+        if (!chat.title || chat.title === "New chat") {
+          chat.title = titleFrom(text);
+          $("chatTitle").textContent = chat.title;
+        }
+        saveChats();
+        renderChats();
+        addBubble("user", text);
+        state.busy = true;
+        $("input").disabled = true;
+        $("newInput").disabled = true;
+        const pending = addBubble("ai", "Thinking...", "pending");
+
+        let reply = mode === "asian" ? asianMathRoast(text) : "";
+        if (!reply) {
+          const history = chat.messages
+            .filter((msg) => !msg.greeting)
+            .slice(-7, -1)
+            .map((msg) => ({ role: msg.role === "assistant" ? "assistant" : "user", content: msg.content }));
+          const messages = [{ role: "system", content: SYSTEM_PROMPTS[mode] }].concat(history, [{ role: "user", content: text }]);
+          try {
+            const raw = await cloudChat(messages, {
+              temperature: mode === "asian" ? 0.85 : 0.5,
+              maxTokens: mode === "asian" ? 120 : 420,
+              referrer: "asian-ai-github-pages"
+            });
+            let clean = cleanReply(raw, mode);
+            if (mode === "asian" && !hasTopic(clean, text)) clean = "";
+            reply = clean;
+          } catch (error) {
+            reply = (error && error.message ? error.message : "The cloud AI did not answer.") + " You can send the message again in a moment.";
+          }
+        }
+        if (!reply) reply = pick(["Ai yah, I have no words. Do your homework first, then come back lah!", "The cloud AI is quiet right now. Try again in a moment."]);
+
+        pending.remove();
+        chat.messages.push({ role: "assistant", content: reply });
+        saveChats();
+        addBubble("ai", reply);
+        state.busy = false;
+        $("input").disabled = false;
+        $("newInput").disabled = false;
+        $("input").focus();
+      }
+
+      // --- Wiring ------------------------------------------------------------
+
+      $("tabSignIn").addEventListener("click", () => setAuthTab("signin"));
+      $("tabSignUp").addEventListener("click", () => setAuthTab("signup"));
+      $("formSignIn").addEventListener("submit", handleSignIn);
+      $("formSignUp").addEventListener("submit", handleSignUp);
+      $("signOutButton").addEventListener("click", signOut);
+      $("nameButton").addEventListener("click", () => {
+        const next = window.prompt("New display name", state.name || "");
+        if (!next || !next.trim()) return;
+        const name = next.trim().slice(0, 32);
+        const accounts = loadJson(ACCOUNTS_KEY, {});
+        if (accounts[state.email]) {
+          accounts[state.email].name = name;
+          saveJson(ACCOUNTS_KEY, accounts);
+        }
+        state.name = name;
+        renderAccount();
+      });
+      $("newChatButton").addEventListener("click", showWelcome);
+      $("newForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (state.busy) return;
+        const text = $("newInput").value.trim();
+        if (!text) return;
+        $("newInput").value = "";
+        startChat(state.newMode);
+        await sendText(text);
+      });
+      $("newInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          $("newForm").requestSubmit();
+        }
+      });
+      document.querySelectorAll(".pill").forEach((pill) => {
+        pill.addEventListener("click", () => setNewMode(pill.dataset.newmode));
+      });
+      $("modeAsian").addEventListener("click", () => setMode("asian"));
+      $("modeNormal").addEventListener("click", () => setMode("normal"));
+      $("form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (state.busy) return;
+        const text = $("input").value.trim();
+        if (!text) return;
+        $("input").value = "";
+        await sendText(text);
+      });
+
+      // Start: resume the session if this browser has one.
+      const session = loadJson(SESSION_KEY, "");
+      const accounts = loadJson(ACCOUNTS_KEY, {});
+      if (session && accounts[session]) enterApp(session);
+      else setAuthTab("signin");
+    </script>
+  </body>
+</html>

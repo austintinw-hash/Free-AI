@@ -157,7 +157,7 @@
     {
       "match": "\\b(ai|robot|are you real|who are you|mother|mom|mum|mama|parent)\\b",
       "answers": [
-        "I am A-AI. Asian Artificial Intelligence. Also known as your mother. Same voice, same questions.",
+        "I am Asian-AI. Asian Artificial Intelligence. Also known as your mother. Same voice, same questions.",
         "Why you need AI? AI also cannot help you if the homework is not done.",
         "Yes I am your mother. No I am not a robot. Robots get respect in this house, I get a 62."
       ]
@@ -662,8 +662,8 @@
       "Hello. Before you talk to me, did you finish the math?"
     ],
     "normal": [
-      "Hi! I am A-AI, the built-in helper on APGA Internet. Ask me about the app, do a sum like 12*7, or say 'tell me a joke'.",
-      "Hello! I am A-AI in Normal mode. How can I help?"
+      "Hi! I am Asian-AI, the built-in helper on APGA Internet. Ask me about the app, do a sum like 12*7, or say 'tell me a joke'.",
+      "Hello! I am Asian-AI in Normal mode. How can I help?"
     ]
   }
 }
