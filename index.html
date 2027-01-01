@@ -273,7 +273,7 @@
         if (mode === "asian") {
           out = out.replace(/^(?:Mom|Mummy|Mum|Asian-AI|AI|Assistant|Parent)\s*[:\-]\s*/i, "").trim();
           const sentences = out.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [];
-          if (sentences.length > 3) out = sentences.slice(0, 3).join(" ").trim();
+          if (sentences.length > 2) out = sentences.slice(0, 2).join(" ").trim();
           if (out && !/^ai yah\b/i.test(out)) out = "Ai yah, " + out.charAt(0).toLowerCase() + out.slice(1);
           if (out && !/[.!?]["']?$/.test(out)) out += "!";
         }
