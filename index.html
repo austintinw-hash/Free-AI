@@ -304,7 +304,7 @@
       function asianMathRoast(text) {
         const value = tryMath(text);
         if (value === "") return "";
-        const sum = String(text || "").trim().replace(/\s+/g, " ");
+        const sum = String(text || "").trim().replace(/\s+/g, " ").replace(/^\s*(?:what\s+is|what's|whats|calculate|compute|how\s+much\s+is|solve)\b/i, "").replace(/[?.!]+$/, "").trim() || String(text || "").trim();
         return pick([
           "Ai yah, " + sum + "? It is " + value + ". Even your cousin did that one in her head, lah!",
           "You need a computer to tell you " + sum + " is " + value + "? In my day we used our brain. It is free!",
